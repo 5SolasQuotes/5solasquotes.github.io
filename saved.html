@@ -10,12 +10,35 @@ function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'
 function fname(a){a=String(a||'').replace(/\([^)]*\)/g,'').replace(/,?\s*(ca\.|b\.|d\.|fl\.)?\s*\d{3,4}\s*[-–]?\s*\d{0,4}\??\s*$/i,'').trim();var i=a.indexOf(',');if(i<0)return a;var l=a.slice(0,i).trim(),f=a.slice(i+1).replace(/,.*$/,'').trim();return f?f+' '+l:l}
 fetch('assets/saved.json?t='+Date.now()).then(function(r){return r.json()}).then(function(L){
  if(!L.length){box.innerHTML='<p class="noq">No saved quotations yet.</p>';return}
- var cats={},order=[];L.slice().reverse().forEach(function(q){var c=q.cat||'Uncategorized';if(!cats[c]){cats[c]=[];order.push(c)}cats[c].push(q)});
- order.sort(function(a,b){return a.toLowerCase()<b.toLowerCase()?-1:1});
- box.innerHTML='<p class="sub">'+L.length+' saved</p>'+order.map(function(c){return '<h2 class="sect">'+esc(c)+' <span class="oh">'+cats[c].length+'</span></h2>'+cats[c].map(function(q){
-  var au=/unknown/i.test(q.a||'')?'':fname(q.a),wk=q.w||'',loc=q.l?', '+q.l:'';
-  var plain='— '+(au?au+', ':'')+wk+loc;
-  return '<figure class="quote"><blockquote><p>'+esc(q.t)+'</p></blockquote><figcaption>'+(au?'<span class="by"><span class="lbl">Author</span>'+esc(au)+'</span>':'')+'<span class="wk"><span class="lbl">Work</span><cite>'+esc(wk)+'</cite>'+esc(loc)+'</span></figcaption><div class="actions"><button class="copy" data-copy="'+esc('“'+q.t+'”\n\n'+plain)+'">Copy</button></div></figure>'}).join('')}).join('');
+ L.forEach(function(q,i){q._i=i;q._au=/unknown/i.test(q.a||'')?'':fname(q.a);q._sur=(function(a){a=String(a||'');if(!a||/unknown/i.test(a))return 'zzz';if(a.indexOf(',')>-1)return a.split(',')[0].trim().toLowerCase();var w=a.trim().split(/\s+/);return w[w.length-1].toLowerCase()})(q.a);q._c=q.cat||'Uncategorized'});
+ function uniq(f){var m={};L.forEach(function(q){var v=f(q);if(v)m[v]=1});return Object.keys(m).sort(function(a,b){return a.toLowerCase()<b.toLowerCase()?-1:1})}
+ var cats=uniq(function(q){return q._c}),auths=uniq(function(q){return q._au}),works=uniq(function(q){return q.w});
+ function opts(a,all){return '<option value="">'+all+'</option>'+a.map(function(v){return '<option>'+esc(v)+'</option>'}).join('')}
+ var sty='font:inherit;font-size:1rem;padding:.45rem .5rem;width:100%;box-sizing:border-box;border:1px solid var(--rule);border-radius:4px;background:var(--card2);color:var(--ink)';
+ var lab='display:block;font-size:.85rem;color:var(--muted);margin:.5rem 0 .15rem';
+ box.innerHTML='<div id="svctl" style="background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:.6rem .8rem;margin:1rem 0">'
+  +'<label style="'+lab+'">Group by</label><select id="svg" style="'+sty+'"><option value="cat">Category</option><option value="au">Author</option><option value="wk">Work</option><option value="none">No groups (one list)</option></select>'
+  +'<label style="'+lab+'">Sort by</label><select id="svs" style="'+sty+'"><option value="new">Newest saved first</option><option value="old">Oldest saved first</option><option value="au">Author (A to Z)</option><option value="wk">Work (A to Z)</option><option value="len">Longest first</option></select>'
+  +'<label style="'+lab+'">Only this category</label><select id="svc" style="'+sty+'">'+opts(cats,'All categories')+'</select>'
+  +'<label style="'+lab+'">Only this author</label><select id="sva" style="'+sty+'">'+opts(auths,'All authors')+'</select>'
+  +'<label style="'+lab+'">Search these quotes</label><input id="svq" type="search" placeholder="type a word" style="'+sty+'"></div><div id="svout"></div>';
+ var out=document.getElementById('svout');
+ function fig(q){var au=q._au,wk=q.w||'',loc=q.l?', '+q.l:'',plain='— '+(au?au+', ':'')+wk+loc;
+  return '<figure class="quote"><blockquote><p>'+esc(q.t)+'</p></blockquote><figcaption>'+(au?'<span class="by"><span class="lbl">Author</span>'+esc(au)+'</span>':'')+'<span class="wk"><span class="lbl">Work</span><cite>'+esc(wk)+'</cite>'+esc(loc)+'</span></figcaption><div class="actions"><button class="copy" data-copy="'+esc('“'+q.t+'”\n\n'+plain)+'">Copy</button></div></figure>'}
+ function render(){
+  var g=document.getElementById('svg').value,so=document.getElementById('svs').value,fc=document.getElementById('svc').value,fa=document.getElementById('sva').value,fq=document.getElementById('svq').value.toLowerCase().trim();
+  var R=L.filter(function(q){return(!fc||q._c===fc)&&(!fa||q._au===fa)&&(!fq||(q.t+' '+(q.a||'')+' '+(q.w||'')+' '+q._c).toLowerCase().indexOf(fq)>-1)});
+  var cmp={new:function(a,b){return b._i-a._i},old:function(a,b){return a._i-b._i},au:function(a,b){return a._sur<b._sur?-1:a._sur>b._sur?1:b._i-a._i},wk:function(a,b){var x=(a.w||'').toLowerCase(),y=(b.w||'').toLowerCase();return x<y?-1:x>y?1:b._i-a._i},len:function(a,b){return b.t.length-a.t.length}}[so];
+  R.sort(cmp);
+  var h='<p class="sub">'+R.length+' of '+L.length+' saved</p>';
+  if(!R.length){out.innerHTML=h+'<p class="noq">Nothing matches.</p>';return}
+  if(g==='none'){out.innerHTML=h+R.map(fig).join('');return}
+  var key={cat:function(q){return q._c},au:function(q){return q._au||'Unknown author'},wk:function(q){return q.w||'Unknown work'}}[g],G={},ord=[];
+  R.forEach(function(q){var k=key(q);if(!G[k]){G[k]=[];ord.push(k)}G[k].push(q)});
+  ord.sort(g==='au'?function(a,b){var x=G[a][0]._sur,y=G[b][0]._sur;return x<y?-1:x>y?1:0}:function(a,b){return a.toLowerCase()<b.toLowerCase()?-1:1});
+  out.innerHTML=h+ord.map(function(k){return '<h2 class="sect">'+esc(k)+' <span class="oh">'+G[k].length+'</span></h2>'+G[k].map(fig).join('')}).join('')}
+ ['svg','svs','svc','sva'].forEach(function(i){document.getElementById(i).addEventListener('change',render)});document.getElementById('svq').addEventListener('input',render);
+ render();
 }).catch(function(){box.innerHTML='<p class="noq">Could not load the saved quotations. Try again in a moment.</p>'});
 })();
 </script></main>
