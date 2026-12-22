@@ -223,3 +223,6 @@ ready(function(){
 });
 })();
 /* /ui-extras */
+/* searches-nav: menu link + home section for Library Searches (loads assets/searches-nav.js) */
+(function(){try{var l=document.querySelector('link[rel=stylesheet]'),h=l?l.getAttribute('href'):'assets/style.css',p=h.split('assets/style.css')[0],m=h.match(/[?&]v=([^&]+)/),s=document.createElement('script');s.src=p+'assets/searches-nav.js'+(m?'?v='+m[1]:'');s.async=true;document.head.appendChild(s)}catch(e){}})();
+/* /searches-nav */
