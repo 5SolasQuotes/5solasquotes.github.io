@@ -1,0 +1,85 @@
+<!doctype html><html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Library Searches · 5 Solas Quotes</title><meta name="description" content="Searches across a theology library, each saved with every passage found.">
+<script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script><link rel="icon" type="image/png" href="assets/favicon.png"><link rel="stylesheet" href="assets/style.css?v=20261208-32fe5b5"></head><body>
+<header class="site"><div class="wrap"><a class="brand" href="index.html"><img src="assets/logo-96.png" alt="" width="40" height="40"><span>5 Solas Quotes</span></a>
+<nav><a href="topics/index.html">Topics</a><a href="topics/polemics.html">Polemics</a><a href="collections/index.html">Collections</a><a href="authors/index.html">Authors</a><a href="search.html">Search</a><a href="submit.html">Submit</a><a href="saved.html">Saved</a><a href="searches.html" aria-current="page">Searches</a><a href="about.html">About</a><span class="themewrap"><button class="themebtn" id="themebtn" type="button" aria-label="Toggle light or dark theme"></button><span class="themelbl" aria-hidden="true"></span></span></nav></div></header>
+<main class="wrap"><p class="crumbs"><a href="index.html">Home</a> › Searches</p><h1>Library Searches</h1>
+<p class="lede">Searches I ran across my theology library, each saved with every passage found. Tap one to read it.</p>
+<form class="sr-find" id="srform" role="search"><input id="srq" type="search" placeholder="Find a search by word or topic…" aria-label="Find a search" autocomplete="off"><button type="submit">Find</button></form>
+<div class="sr-sort" id="srsort" role="group" aria-label="Order"><button type="button" data-s="topic" class="on">By topic</button><button type="button" data-s="new">Newest</button><button type="button" data-s="az">A to Z</button><button type="button" data-s="big">Biggest</button></div>
+<p class="sub" id="srcount"></p><p id="srtopic" hidden></p>
+<div id="srbox"><p class="noq">Loading…</p></div>
+<style>
+.sr-find{display:flex;gap:8px;margin:.9rem 0 0}.sr-find input{flex:1;min-width:0;font:inherit;font-size:1rem;padding:.65rem .75rem;min-height:46px;box-sizing:border-box;color:var(--ink);background:var(--card2);border:1px solid var(--rule);border-radius:6px}
+.sr-find button{font:inherit;font-size:1rem;min-height:46px;padding:0 1.1rem;border:0;border-radius:6px;background:var(--accent);color:#fff;cursor:pointer}
+:root:not([data-theme=light]) .sr-find button{color:#120c05}
+.sr-sort{display:flex;flex-wrap:wrap;gap:8px;margin:.9rem 0 .3rem;font-family:system-ui,sans-serif}
+.sr-sort button{font:inherit;font-size:.95rem;min-height:44px;padding:0 1.1rem;border-radius:999px;border:1px solid var(--rule);background:var(--card);color:var(--ink);cursor:pointer}
+.sr-sort button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+:root:not([data-theme=light]) .sr-sort button.on{color:#120c05}
+.sr-g{margin-top:1.4rem}.sr-g>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:baseline;font-variant:small-caps;letter-spacing:.05em;font-size:1.3rem;border-bottom:1px solid var(--rule);padding:.2rem 0 .25rem}
+.sr-g>summary::-webkit-details-marker{display:none}.sr-g>summary::before{content:"▸";color:var(--accent);margin-right:.5rem;font-variant:normal}.sr-g[open]>summary::before{content:"▾"}
+.sr-g>summary .t{flex:1}.sr-g>summary .n{font:.85rem system-ui,sans-serif;color:var(--muted);font-variant:normal;letter-spacing:0}
+.sr-i{padding:.85rem 0;border-bottom:1px solid var(--rule)}.sr-i>a.sr-t{font-size:1.2rem;line-height:1.3;display:block;color:var(--accent);text-decoration:none}.sr-i>a.sr-t:hover{text-decoration:underline}
+.sr-d{font-size:.95rem;color:var(--muted);margin-top:.15rem}
+.sr-m{font:.8rem system-ui,sans-serif;color:var(--muted);margin-top:.45rem;display:flex;gap:.45rem;flex-wrap:wrap;align-items:center}
+.sr-m .k{border:1px solid var(--rule);background:var(--card2);border-radius:4px;padding:.1rem .5rem;color:var(--accent)}
+.sr-m .tp{color:var(--muted)}
+.sr-more{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--rule);padding:.85rem 0;font:.95rem system-ui,sans-serif;color:var(--accent2);cursor:pointer;min-height:44px}
+.sr-chip{display:inline-flex;align-items:center;gap:.4rem;margin:.6rem 0 0;font:.9rem system-ui,sans-serif;border:1px solid var(--rule);background:var(--card);border-radius:14px;padding:.3rem .5rem .3rem .9rem}
+.sr-chip button{font:inherit;border:0;background:none;color:var(--accent2);cursor:pointer;text-decoration:underline;min-height:32px}
+</style>
+<script>
+(function(){
+var box=document.getElementById('srbox'),cnt=document.getElementById('srcount'),q=document.getElementById('srq'),tnote=document.getElementById('srtopic');
+var ALL=[],sort='topic',topicOnly='',open={};
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+var MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function fdate(d){var m=/^(\d{4})-(\d\d)-(\d\d)/.exec(d||'');if(!m)return '';var s=MON[+m[2]-1]+' '+(+m[3]);return +m[1]===new Date().getFullYear()?s:s+', '+m[1]}
+function num(n){return n==null?'':Number(n).toLocaleString('en-US')}
+function safeUrl(u){u=String(u||'');return /^https:\/\//i.test(u)||/^[a-z0-9_\-\/.]+$/i.test(u)?u:'#'}
+function desc(e){var n=String(e.n||'').replace(/\s+/g,' ').trim(),m;
+ if(e.t==='Near any of'&&(m=/^(.*?) near any of (.+)$/i.exec(n)))return '\u201c'+m[1]+'\u201d close to any one of: '+m[2];
+ if(e.t==='Near'&&(m=/^(.*?) near (.+)$/i.exec(n)))return '\u201c'+m[1]+'\u201d close to \u201c'+m[2]+'\u201d';
+ return ''}
+function item(e){var b=e.b!=null?'<span>·</span><span>'+num(e.b)+' book'+(e.b==1?'':'s')+'</span>':'',p=e.p!=null?'<span>·</span><span>'+num(e.p)+' passage'+(e.p==1?'':'s')+'</span>':'',d=desc(e);
+ return '<div class="sr-i"><a class="sr-t" href="'+esc(safeUrl(e.u))+'" target="_blank" rel="noopener">'+esc(e.n)+'</a>'+(d?'<div class="sr-d">'+esc(d)+'</div>':'')+
+  '<div class="sr-m">'+(e.t?'<span class="k">'+esc(e.t)+'</span>':'')+(e.d?'<span>'+esc(fdate(e.d))+'</span>':'')+b+p+'</div></div>'}
+function hay(e){return (e.n+' '+(e.c||'')+' '+(e.t||'')+' '+desc(e)).toLowerCase()}
+function cmpNew(a,b){return (b.d||'')<(a.d||'')?-1:(b.d||'')>(a.d||'')?1:b._i-a._i}
+function render(){
+ var words=q.value.toLowerCase().split(/\s+/).filter(Boolean),L=ALL.filter(function(e){return(!topicOnly||(e.c||'Other')===topicOnly)&&words.every(function(w){return hay(e).indexOf(w)>=0})});
+ var ntop={};ALL.forEach(function(e){ntop[e.c||'Other']=1});
+ if(topicOnly){tnote.hidden=false;tnote.innerHTML='<span class="sr-chip">Showing only: '+esc(topicOnly)+' <button type="button" id="srall">Show all topics</button></span>'}else{tnote.hidden=true;tnote.innerHTML=''}
+ if(!ALL.length){cnt.textContent='';box.innerHTML='<p class="noq">No searches have been listed yet.</p>';return}
+ if(!L.length){cnt.textContent='';box.innerHTML='<p class="noq">No search matches that. Try fewer words.</p>';return}
+ if(sort==='topic'){
+  var g={},order=[];L.slice().sort(cmpNew).forEach(function(e){var c=e.c||'Other';if(!g[c]){g[c]=[];order.push(c)}g[c].push(e)});
+  order.sort(function(a,b){if(a==='Other')return 1;if(b==='Other')return -1;return g[b].length-g[a].length||(a<b?-1:1)});
+  cnt.textContent=L.length+' search'+(L.length==1?'':'es')+' in '+order.length+' topic'+(order.length==1?'':'s');
+  var filt=words.length>0||topicOnly;
+  box.innerHTML=order.map(function(c,gi){var a=g[c],all=filt||open[c],shown=all?a:a.slice(0,3);
+   return '<details class="sr-g" data-c="'+esc(c)+'"'+((gi<2||filt||open['#'+c]===1)&&open['#'+c]!==0?' open':'')+'><summary><span class="t">'+esc(c)+'</span><span class="n">'+a.length+'</span></summary>'+shown.map(item).join('')+
+    (a.length>3&&!all?'<button type="button" class="sr-more" data-c="'+esc(c)+'">Show all '+a.length+' in '+esc(c)+' ▾</button>':'')+'</details>'}).join('');
+ }else{
+  L=L.slice().sort(sort==='new'?cmpNew:sort==='az'?function(a,b){var x=a.n.toLowerCase(),y=b.n.toLowerCase();return x<y?-1:x>y?1:0}:function(a,b){return (b.p||0)-(a.p||0)||cmpNew(a,b)});
+  cnt.textContent=L.length+' search'+(L.length==1?'':'es')+(sort==='new'?', newest first':sort==='az'?', A to Z':', most passages first');
+  box.innerHTML=L.map(item).join('');
+ }
+}
+document.getElementById('srsort').addEventListener('click',function(ev){var b=ev.target.closest('button[data-s]');if(!b)return;sort=b.getAttribute('data-s');[].forEach.call(this.querySelectorAll('button'),function(x){x.classList.toggle('on',x===b)});render()});
+document.getElementById('srform').addEventListener('submit',function(ev){ev.preventDefault();render();q.blur()});
+q.addEventListener('input',render);
+box.addEventListener('click',function(ev){var b=ev.target.closest('button.sr-more');if(!b)return;var c=b.getAttribute('data-c');open[c]=1;open['#'+c]=1;render()});
+box.addEventListener('toggle',function(ev){var d=ev.target;if(d&&d.classList&&d.classList.contains('sr-g')){open['#'+d.getAttribute('data-c')]=d.open?1:0}},true);
+tnote.addEventListener('click',function(ev){if(ev.target.id==='srall'){topicOnly='';try{history.replaceState(null,'',location.pathname)}catch(e){}render()}});
+var hm=/[#&]topic=([^&]+)/.exec(location.hash||'');if(hm){try{topicOnly=decodeURIComponent(hm[1].replace(/\+/g,' '))}catch(e){}}
+fetch('assets/searches.json?t='+Date.now()).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(L){
+ if(!Array.isArray(L))L=[];ALL=L.filter(function(e){return e&&e.n&&e.u}).map(function(e,i){e._i=i;return e});render();
+}).catch(function(){box.innerHTML='<p class="noq">Could not load the list of searches. Try again in a moment.</p>'});
+})();
+</script></main>
+</main>
+<footer class="site"><div class="wrap"><p>5 Solas Quotes · 16265 quotations · 64 topics · 1758 authors</p><p class="small"><a href="submit.html">Submit a quote</a> · <a href="about.html">About</a></p></div></footer>
+<script src="assets/site.js?v=20261208-32fe5b5"></script><script src="https://literalword.com/bible-tagger.js" data-version="ESV"></script>
+</body></html>
