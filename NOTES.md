@@ -34,14 +34,16 @@ Treat this folder as the source of truth. Do not regenerate the site from an old
   - `"justification/nature-of-justification/<fine>"`: a fine tag
   - Parents (Topic, Part) are worked out from the tree, so never list them separately.
 - Other quote fields: `id` (permalink id, never change it), `t` text, `a` author, `as_` author slug, `w` work, `l` location, `u`/`ul` free online copy link and label, `x` Share-on-X link, `kw`/`st` extra search words.
+- Tradition labels live in `tools/author-traditions.json` (author slug → label). Every author must have one. The build writes the label into `assets/authors.json` as the fourth item and shows it as a pill beside the author on every quotation.
 - `tools/build.py` turns these two files into the site: Part/Topic/Subtopic pages, the topics index, home cards, author pages and the authors index, new quote pages, plain-text "Filed under" tags on every other page, footers, and the old-URL redirects. It stops with a clear error if a tag slug is not in the tree. Search (`assets/site.js`) reads both JSON files in the browser, so tag names, topics and parts are all searchable.
 
 ## 5. Adding a quote
 1. Add one entry to `assets/quotes-index.json` (copy an existing one). Give it a new 10-character hex `id`, and fill in the text, author (`a`, and `as_` = the author page slug), work, location, link and Share-on-X link (the FULL quote, see section 3).
 2. Set `tags` to one or more slugs from `assets/tree.json`, main one first. A quote may carry tags in several topics. A polemical quote gets both its doctrine tag and its Polemics tag.
-3. Run `python3 tools/build.py`. It creates the quote's permalink page and, if needed, the author's page, and updates counts everywhere. Every category already has a page, so nothing needs to be created or un-hidden: its count just goes up.
-4. If a quote fits nowhere, tag the nearest Topic and add it to `REVIEW.md`. To add a new subtopic, add it to `assets/tree.json` in the right place first. Ask the owner before changing the tree.
-5. Check the page locally, then commit and push.
+3. If the author is new, add the slug and tradition to `tools/author-traditions.json` (and the period to `tools/author-periods.json`).
+4. Run `python3 tools/build.py`. It creates the quote's permalink page and, if needed, the author's page, and updates counts everywhere. Every category already has a page, so nothing needs to be created or un-hidden: its count just goes up.
+5. If a quote fits nowhere, tag the nearest Topic and add it to `REVIEW.md`. To add a new subtopic, add it to `assets/tree.json` in the right place first. Ask the owner before changing the tree.
+6. Check the page locally, then commit and push.
 
 ## 6. About and links pages
 - `about.html` is the real About page (no placeholder) and the single page for social links (the "Follow along" cards, `#follow`). `links.html` is only a redirect stub to `about.html`; keep it, because links.html is the URL in the owner's Instagram/TikTok/YouTube bios. The footer links only to About (no separate Follow link). Accounts: X main @5Solas2, X quotes @TheVSolas, Instagram @_5solas_, TikTok @5.solas, YouTube channel "5 Solas" (UCwxNfXDulo42MjBxGiiQR1w). Update the About cards if an account changes.
@@ -95,11 +97,11 @@ Justification now follows the old divines' causes and the points they debated: N
 ## Authors listed last name first (2026-11-04)
 - The Authors page (`authors/index.html`) and the search page's Author filter show names as "Last, First" ("Owen, John", "Brakel, Wilhelmus à", "Mastricht, Petrus van", "Du Moulin, Pierre"), sorted by that form. Each author page's heading, `<title>` and breadcrumb use the same form. Quote captions, quote-page titles, the author page description, the home page list and the Work filter keep the natural order ("John Owen").
 - The form comes from `sort_name()` in `tools/build.py`: the last word goes first; a lower-case particle (de, van, à…) moves after the given name; a capitalised article (Du, Le) stays with the surname; Jr./Sr./II/III go at the end; with several authors only the first is turned round; church bodies and "X of Place" names (Athanasius of Alexandria) stay as they are. When the rule is wrong for a name, add the slug and the wanted form to `tools/author-names.json`.
-- `assets/authors.json` is `{slug: [sort position, period, "Last, First"]}`. Search matches an author by either order.
+- `assets/authors.json` is `{slug: [sort position, period, "Last, First", tradition]}`. Search matches an author by either order, and by tradition.
 
 ## Attribution on two lines (2026-11-04)
-- Every quote card (topic, author, collection and quote pages, search results, the home quote of the moment) shows the attribution on two left-aligned lines under the quote: "Author:" with the author linked to the author page, then "Work:" with the title and the place in it (chapter, page). One label, "Work:", is used for every item, including confessions, letters and sermons.
-- Built by `caption()` in `tools/build.py` (also applied to existing quote, collection and home pages in the final pass) and by `card()` in `assets/site.js`; styles are the `.quote figcaption .by/.wk/.lbl` rules at the end of `assets/style.css`.
+- Every quote card (topic, author, collection and quote pages, search results, the home quote of the moment) shows the attribution on two left-aligned lines under the quote: "Author:" with the author linked to the author page and a tradition pill (Reformed, Puritan, Roman Catholic, Jesuit, Lutheran, Anglican, Church Father, and so on), then "Work:" with the title and the place in it (chapter, page). One label, "Work:", is used for every item, including confessions, letters and sermons. The author page heading line repeats the same tradition.
+- Built by `caption()` in `tools/build.py` (also applied to existing quote, collection and home pages in the final pass) and by `card()` in `assets/site.js`; styles are the `.quote figcaption .by/.wk/.lbl` and `.trad` rules at the end of `assets/style.css`. Labels are edited in `tools/author-traditions.json`.
 - "Read it online" stays in the button row. The Copy button still copies the one-line citation ("— John Owen, Work, p. 123").
 
 ## Submit a Quote (2026-11-05)
@@ -109,3 +111,6 @@ Justification now follows the old divines' causes and the points they debated: N
 
 ## Bible reference links (2026-11-05)
 Every page loads Literal Word's BibleTagger (`<script src="https://literalword.com/bible-tagger.js" data-version="ESV">`), added by tools/build.py. Bible references in quotes become links with a hover popup. To change the translation, edit `data-version` in build.py (NASB, LSB, ESV, NKJV, KJV) and rebuild.
+
+## Tradition labels (2026-12-25)
+Every quotation shows a tradition pill beside the author (for example Reformed, Puritan, Roman Catholic, Jesuit, Lutheran, Anglican, Church Father, Eastern Orthodox, Particular Baptist, Arminian, Evangelical, Protestant). The label is the author's tradition, not the subject of the quotation. Edit `tools/author-traditions.json` and rebuild. The build stops if any author slug has no label.
