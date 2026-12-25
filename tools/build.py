@@ -5,7 +5,8 @@ Inputs (the only two files to edit):
   assets/tree.json          the topic tree: Part > Topic > Subtopic > fine tag
   assets/quotes-index.json  every quote; "tags" holds only tag slugs:
                             "topic", "topic/subtopic" or "topic/subtopic/fine"
-Also read: tools/redirects.json (old URL -> new node, kept so old links work).
+Also read: tools/redirects.json (old URL -> new node, kept so old links work);
+tools/author-traditions.json (author slug -> tradition label shown on every quotation).
 
 Run from anywhere:  python3 tools/build.py
 Also stamps a fresh ?v=YYYYMMDD-githash on every HTML link to style.css / site.js;
@@ -39,6 +40,9 @@ def qs(n): return f'{n} quotation' + ('' if n == 1 else 's')
 TREE = json.load(open('assets/tree.json', encoding='utf-8'))
 Q = json.load(open('assets/quotes-index.json', encoding='utf-8'))
 BYID = {q['id']: q for q in Q}
+TRAD = {k: v for k, v in json.load(open('tools/author-traditions.json', encoding='utf-8')).items() if not k.startswith('_')}
+_notr = sorted({q['a'] for q in Q if not TRAD.get(q['as_'])})
+if _notr: sys.exit('no tradition set for (add to tools/author-traditions.json): ' + '; '.join(_notr))
 from urllib.parse import quote_plus as _qp
 for _q in Q:   # the index no longer stores the Share-on-X link (it made the file 2x bigger); rebuild it here for the static pages
     if not _q.get('x'):
@@ -119,9 +123,14 @@ def tags_html(q, pre, here=()):
     ks = list(q['tags'])
     if here: ks = [k for k in ks if k in here] + [k for k in ks if k not in here]
     return ''.join(f'<span class="t{" here" if k in here else ""}">' + ' › '.join(f'<a href="{pre}{u}">{esc(n)}</a>' for n, u in tag_segs(k)) + '</span>' for k in ks)
+def tradition_of(q):
+    """tradition label for this quote's author; empty only if the slug is missing from the table"""
+    return TRAD.get(q['as_'], '')
 def caption(q, pre):
-    """attribution on two lines: 'Author:' (linked to the author page), then 'Work:' with the place in it"""
-    return (f'<span class="by"><span class="lbl">Author:</span> <a href="{pre}authors/{q["as_"]}.html">{esc(q["a"])}</a></span>'
+    """attribution on two lines: 'Author:' (linked to the author page) plus a tradition pill, then 'Work:' with the place in it"""
+    tr = tradition_of(q)
+    pill = f' <span class="trad">{esc(tr)}</span>' if tr else ''
+    return (f'<span class="by"><span class="lbl">Author:</span> <a href="{pre}authors/{q["as_"]}.html">{esc(q["a"])}</a>{pill}</span>'
            f'<span class="wk"><span class="lbl">Work:</span> <cite>{esc(q["w"])}</cite>' + (f', {esc(q["l"])}' if q['l'] else '') + '</span>')
 def src_link(q):
     """free online copy, from u/ul. Empty when no public text is linked."""
@@ -259,9 +268,9 @@ def sort_name(k):
 INV = {k: sort_name(k) for k in AUTH}
 def skey(k): return (strip(INV[k]), k)
 order = sorted(AUTH, key=skey)
-# search page: author sort order, period (set by hand in tools/author-periods.json) and "Last, First" name
+# search page: author sort order, period (set by hand in tools/author-periods.json), "Last, First" name, and tradition
 PER = json.load(open('tools/author-periods.json', encoding='utf-8'))
-wr('assets/authors.json', json.dumps({k: [i, PER.get(k, ''), INV[k]] for i, k in enumerate(order)}, ensure_ascii=False, separators=(',', ':')))
+wr('assets/authors.json', json.dumps({k: [i, PER.get(k, ''), INV[k], TRAD[k]] for i, k in enumerate(order)}, ensure_ascii=False, separators=(',', ':')))
 _nop = [AUTH[k][0] for k in order if k not in PER]
 if _nop: print('no period set for (add to tools/author-periods.json):', '; '.join(_nop))
 s = rd('authors/index.html')
@@ -281,7 +290,7 @@ for k in order:
     src = re.sub(r'<title>.*? · 5 Solas Quotes</title>', f'<title>{esc(INV[k])} · 5 Solas Quotes</title>', src, count=1)   # heading, title and crumb: "Last, First"
     groups = collections.OrderedDict((p['slug'], []) for p in PARTS)
     for q in L: groups[PART_OF[q['tags'][0].split('/')[0]]['slug']].append(q)
-    main = (f'<main class="wrap"><p class="crumbs"><a href="index.html">Authors</a> › <span class="cur">{esc(INV[k])}</span></p><h1>{esc(INV[k])}</h1><p class="sub">{qs(len(L))}</p>'
+    main = (f'<main class="wrap"><p class="crumbs"><a href="index.html">Authors</a> › <span class="cur">{esc(INV[k])}</span></p><h1>{esc(INV[k])}</h1><p class="sub">{qs(len(L))} · <span class="trad">{esc(TRAD[k])}</span></p>'
             + ''.join(f'<h2 class="sect"><a href="../topics/{g}.html">{esc(PARTS_BY[g]["name"])}</a></h2>' + ''.join(render(q, '../') for q in G) for g, G in groups.items() if G))
     wr(f, src[:src.index('<main')] + main + src[src.index('</main>'):]); GEN.add(f)
 
@@ -333,14 +342,16 @@ SAVED_JS = r"""<script>
 var box=document.getElementById('savedbox');
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 function fname(a){a=String(a||'').replace(/\([^)]*\)/g,'').replace(/,?\s*(ca\.|b\.|d\.|fl\.)?\s*\d{3,4}\s*[-–]?\s*\d{0,4}\??\s*$/i,'').trim();var i=a.indexOf(',');if(i<0)return a;var l=a.slice(0,i).trim(),f=a.slice(i+1).replace(/,.*$/,'').trim();return f?f+' '+l:l}
-fetch('assets/saved.json?t='+Date.now()).then(function(r){return r.json()}).then(function(L){
+Promise.all([fetch('assets/saved.json?t='+Date.now()).then(function(r){return r.json()}),fetch('assets/authors.json').then(function(r){return r.json()}).catch(function(){return {}})]).then(function(pair){
+ var L=pair[0],AU=pair[1]||{},byName={};Object.keys(AU).forEach(function(k){if(AU[k]&&AU[k][2])byName[String(AU[k][2]).toLowerCase()]=AU[k][3]||''});
  if(!L.length){box.innerHTML='<p class="noq">No saved quotations yet.</p>';return}
  var cats={},order=[];L.slice().reverse().forEach(function(q){var c=q.cat||'Uncategorized';if(!cats[c]){cats[c]=[];order.push(c)}cats[c].push(q)});
  order.sort(function(a,b){return a.toLowerCase()<b.toLowerCase()?-1:1});
  box.innerHTML='<p class="sub">'+L.length+' saved</p>'+order.map(function(c){return '<h2 class="sect">'+esc(c)+' <span class="oh">'+cats[c].length+'</span></h2>'+cats[c].map(function(q){
   var au=/unknown/i.test(q.a||'')?'':fname(q.a),wk=q.w||'',loc=q.l?', '+q.l:'';
   var plain='— '+(au?au+', ':'')+wk+loc;
-  return '<figure class="quote"><blockquote><p>'+esc(q.t)+'</p></blockquote><figcaption>'+(au?'<span class="by"><span class="lbl">Author</span>'+esc(au)+'</span>':'')+'<span class="wk"><span class="lbl">Work</span><cite>'+esc(wk)+'</cite>'+esc(loc)+'</span></figcaption><div class="actions"><button class="copy" data-copy="'+esc('“'+q.t+'”\n\n'+plain)+'">Copy</button></div></figure>'}).join('')}).join('');
+  var tr=byName[String(q.a||'').toLowerCase()]||byName[String(au||'').toLowerCase()]||'';
+  return '<figure class="quote"><blockquote><p>'+esc(q.t)+'</p></blockquote><figcaption>'+(au?'<span class="by"><span class="lbl">Author</span>'+esc(au)+(tr?' <span class="trad">'+esc(tr)+'</span>':'')+'</span>':'')+'<span class="wk"><span class="lbl">Work</span><cite>'+esc(wk)+'</cite>'+esc(loc)+'</span></figcaption><div class="actions"><button class="copy" data-copy="'+esc('“'+q.t+'”\n\n'+plain)+'">Copy</button></div></figure>'}).join('')}).join('');
 }).catch(function(){box.innerHTML='<p class="noq">Could not load the saved quotations. Try again in a moment.</p>'});
 })();
 </script>"""
@@ -360,7 +371,12 @@ for f in glob.glob('**/*.html', recursive=True):
         pre = '../' * f.count('/')
         def fix(m):
             q = BYID.get(m.group(2))
-            if not q: return m.group(0)
+            if not q:
+                am = re.search(r'authors/([^"]+)\.html', m.group(3))
+                if am and TRAD.get(am.group(1)) and 'class="trad"' not in m.group(3):
+                    inner = re.sub(r'(<span class="by">.*?</a>)', lambda mm: mm.group(1) + f' <span class="trad">{esc(TRAD[am.group(1)])}</span>', m.group(3), count=1, flags=re.S)
+                    return m.group(1) + inner + m.group(4)
+                return m.group(0)
             if f'<blockquote><p>{esc(q["t"])}</p></blockquote>' not in m.group(3): return render(q, pre).replace('\n', '', 0)   # quote text was edited: redraw this copy
             inner = re.sub(r'<div class="meta">.*?</div>', lambda _: f'<div class="meta">{tags_html(q, pre)}</div>', m.group(3), count=1, flags=re.S)
             inner = re.sub(r'<figcaption>.*?</figcaption>', lambda _: f'<figcaption>{caption(q, pre)}</figcaption>', inner, count=1, flags=re.S)

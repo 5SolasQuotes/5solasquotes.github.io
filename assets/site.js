@@ -7,7 +7,8 @@ const esc=s=>(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"
 const xUrl=q=>q.x||('https://x.com/intent/post?text='+encodeURIComponent('“'+q.t+'”\n\n— '+q.a+', '+q.w+(q.l?', '+q.l:'')).replace(/%20/g,'+')+'&url='+encodeURIComponent('https://5solasquotes.github.io/quote/'+q.id+'.html')+'&via=5Solas');
 function card(q,hl){const att=`— ${q.a}, ${q.w}${q.l?', '+q.l:''}`;const h=s=>hl?hl(esc(s)):esc(s);
  const src=q.u?`<a class="src" href="${esc(q.u)}" target="_blank" rel="noopener">Read it online · ${esc(q.ul)}</a>`:'<span class="src none">No free online copy linked</span>';
- return `<figure class="quote"><blockquote><p>${h(q.t)}</p></blockquote><figcaption><span class="by"><span class="lbl">Author:</span> <a href="${pre}authors/${q.as_}.html">${h(q.a)}</a></span><span class="wk"><span class="lbl">Work:</span> <cite>${h(q.w)}</cite>${q.l?', '+h(q.l):''}</span></figcaption>
+ const tr=(AUJ[q.as_]&&AUJ[q.as_][3])||q.tr||'';
+ return `<figure class="quote"><blockquote><p>${h(q.t)}</p></blockquote><figcaption><span class="by"><span class="lbl">Author:</span> <a href="${pre}authors/${q.as_}.html">${h(q.a)}</a>${tr?` <span class="trad">${esc(tr)}</span>`:''}</span><span class="wk"><span class="lbl">Work:</span> <cite>${h(q.w)}</cite>${q.l?', '+h(q.l):''}</span></figcaption>
  <div class="meta">${q.tg.map(t=>`<span class="t">${t[3].map(([n,u])=>`<a href="${pre}${u}">${esc(n)}</a>`).join(' › ')}</span>`).join('')}</div>
  <div class="actions"><button class="copy" data-copy="${esc('“'+q.t+'”\n\n'+att)}">Copy</button><a class="share" href="${esc(xUrl(q))}" target="_blank" rel="noopener">Share on X</a><a class="perma" href="${pre}quote/${q.id}.html">Permalink</a>${src}</div></figure>`}
 // tags: each quote stores slugs; names, links and parent levels come from assets/tree.json
@@ -49,7 +50,7 @@ function parseQuery(raw){const ph=[],neg=[],tm=[];
 const _SC=new Map();const stemM=w=>{let r=_SC.get(w);if(r===undefined){r=stem(w);_SC.set(w,r)}return r};
 const ffield=s=>{const w=wordsOf(s);return{w,s:w.map(stemM)}};
 function ready(d,au){if(d._ready)return;d._ready=1;d.forEach(q=>{
- const an=au[q.as_]&&au[q.as_][2];q._f={t:ffield(q.t),a:ffield(q.a+(an&&an!==q.a?' '+an:'')),w:ffield(q.w+' '+(q.l||'')),k:ffield(q.tg.map(x=>x[0]).join(' ')+' '+q.anc+' '+q.kw+' '+q.st)};
+ const an=au[q.as_]&&au[q.as_][2],tr=(au[q.as_]&&au[q.as_][3])||'';q.tr=tr;q._f={t:ffield(q.t),a:ffield(q.a+(an&&an!==q.a?' '+an:'')+(tr?' '+tr:'')),w:ffield(q.w+' '+(q.l||'')),k:ffield(q.tg.map(x=>x[0]).join(' ')+' '+q.anc+' '+q.kw+' '+q.st)};
  q.nw=q.t.split(/\s+/).length;q._len=q.nw<=40?'short':q.nw<=100?'medium':'long';const a=au[q.as_]||[9999,''];q._ar=a[0];q._p=a[1];q._r=refsOf(q.t+' '+(q.l||''))})}
 const ERAS=[['early','Early church (to 600)'],['medieval','Medieval (600–1500)'],['1500s','1500s: Reformation'],['1600s','1600s: Puritan and post-Reformation'],['1700s','1700s'],['1800s','1800s'],['1900s','1900s to today'],['none','Not placed']];
 const LENS=[['short','Short (up to 40 words)'],['medium','Medium (41 to 100 words)'],['long','Long (over 100 words)']];
@@ -190,8 +191,9 @@ ready(function(){
   var c=f.querySelector('.wk cite');if(!c)return;var w=c.textContent.trim();if(!w)return;
   if(!first[w]){first[w]={el:f,n:0};order.push(w)}first[w].n++;
  });
+ var trad=sub.querySelector('.trad');
  var count=sub.textContent.split('·')[0].trim();
- if(order.length<2){sub.textContent=order.length===1?count+' · '+order[0]:count;return}
+ if(order.length<2){sub.textContent=order.length===1?count+' · '+order[0]:count;if(trad){sub.appendChild(document.createTextNode(' · '));sub.appendChild(trad)}return}
  var BK=["Genesis","Exodus","Leviticus","Numbers","Deuteronomy","Joshua","Judges","Ruth","1 Samuel","2 Samuel","1 Kings","2 Kings","1 Chronicles","2 Chronicles","Ezra","Nehemiah","Esther","Job","Psalms","Proverbs","Ecclesiastes","Song of Solomon","Isaiah","Jeremiah","Lamentations","Ezekiel","Daniel","Hosea","Joel","Amos","Obadiah","Jonah","Micah","Nahum","Habakkuk","Zephaniah","Haggai","Zechariah","Malachi","Matthew","Mark","Luke","John","Acts","Romans","1 Corinthians","2 Corinthians","Galatians","Ephesians","Philippians","Colossians","1 Thessalonians","2 Thessalonians","1 Timothy","2 Timothy","Titus","Philemon","Hebrews","James","1 Peter","2 Peter","1 John","2 John","3 John","Jude","Revelation"];
  function bpos(w){var r=w.replace(/^Commentary on /,'');
   if(/^a Harmony of the Evangelists/i.test(r))return BK.indexOf('Matthew')-.5;
@@ -219,7 +221,7 @@ ready(function(){
   el.classList.add('flash');setTimeout(function(){el.classList.remove('flash')},2200);
   sel.value='';
  });
- sub.textContent=count+' · ';sub.appendChild(sel);
+ sub.textContent=count+' · ';if(trad){sub.appendChild(trad);sub.appendChild(document.createTextNode(' · '))}sub.appendChild(sel);
 });
 })();
 /* /ui-extras */
